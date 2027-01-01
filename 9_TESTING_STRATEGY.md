@@ -24,8 +24,15 @@ Maringa employs a multi-tiered testing strategy to ensure reliability, security,
 ## 2. Core Testing Methodologies
 
 ### 2.1 Unit Testing
-*   **Backend (NestJS):** Jest is used for isolated unit testing of services, entities, and validation pipes. All mock objects are strictly typed.
-*   **Smart Contracts (Rust):** `cargo test` runs unit tests in Soroban's native SDK testing environment, which simulates the Stellar ledger, mock accounts, and contract auth.
+*   **Smart Contracts (`maringaa_contract`):** `cargo test` and `cargo clippy --all-targets -- -D warnings` run in Soroban's native SDK testing environment (testing `EscrowContract` and `RevenueSplitterContract` invariants, auth, and events).
+*   **Backend (`maringaa_backend`):** `npm test` (Jest) tests `AppController`, `AppService` double-entry ledger balance invariants, and `StellarService` Soroban RPC behavior.
+*   **Frontend (`maringa_frontend`):** `npm test` (Vitest + React Testing Library) tests dashboard components (`LedgerInspector`, `EscrowManager`, `FreighterConnect`).
+
+| Repository | CI Command(s) | Workflow |
+| --- | --- | --- |
+| `maringaa_contract` | `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo build --target wasm32v1-none --release` | `.github/workflows/ci.yml` |
+| `maringaa_backend` | `npm run lint`, `npm test`, `npm run build` | `.github/workflows/ci.yml` |
+| `maringa_frontend` | `npm run lint`, `npm test`, `npm run build` | `.github/workflows/ci.yml` |
 
 ### 2.2 Integration Testing
 *   **Database & Queues:** We use **Testcontainers** to spin up clean instances of PostgreSQL, Redis, and RabbitMQ in Docker before executing integration tests.
