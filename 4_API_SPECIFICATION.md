@@ -111,3 +111,23 @@ When a request with `X-Idempotency-Key` arrives:
 3. If found and state is `PROCESSING`, return `409 Conflict` (request already in progress).
 4. If not found, insert key with state `PROCESSING` and set a 24-hour TTL. Proceed to process the command, update database, and update Redis state to `COMPLETED` along with the response payload.
 5. If command fails, delete the idempotency key to allow retry.
+
+---
+
+## 5. Local Development `curl` Walkthrough
+
+When running `maringaa_backend` locally (`http://localhost:3001`):
+
+```bash
+# 1. Create a wallet
+curl -s -X POST http://localhost:3001/wallets \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{"organizationId":"org_chidi","type":"TREASURY","currency":"USDC","name":"Stellar Treasury"}'
+
+# 2. Create an escrow
+curl -s -X POST http://localhost:3001/escrows \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{"amount":1000,"asset":"USDC","contractorWalletId":"w_supplier_1","milestones":[{"id":1,"description":"Phase 1","percentage":50},{"id":2,"description":"Phase 2","percentage":50}]}'
+```

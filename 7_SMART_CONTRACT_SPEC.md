@@ -6,10 +6,17 @@
 
 ---
 
-## 1. Blockchain Architecture: Stellar & Soroban
-Maringa uses the **Stellar Network** for asset settlement (e.g., USDC, XLM, or tokenized fiat) via its WASM-based smart contract engine, **Soroban**. 
+## 1. Blockchain Architecture & Live Testnet Deployments
+Maringa uses the **Stellar Network** for asset settlement (e.g., USDC, XLM, or tokenized fiat) via its WASM-based smart contract engine, **Soroban** (`soroban-sdk` v26).
 *   **On-Chain Boundary:** Financial custody, multisig release approvals, escrow states, and split execution logic.
 *   **Off-Chain Boundary:** Organization details, transaction metadata, user identities, accounting ledgers, and notifications.
+
+| Contract | Stellar Testnet Contract ID | Explorer |
+| --- | --- | --- |
+| Milestone Escrow | `CA2FBFRN6Y2WUFCYTN43URSLTOQEULCO65TFEUWD4HMJQCARDEUJYKDD` | [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CA2FBFRN6Y2WUFCYTN43URSLTOQEULCO65TFEUWD4HMJQCARDEUJYKDD) |
+| Revenue Splitter | `CC3YJ6BAEM2EOMCOYX3UVY3DNNQ26PDA7N5KXMWRTS7HD4CWNCGZH7JM` | [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CC3YJ6BAEM2EOMCOYX3UVY3DNNQ26PDA7N5KXMWRTS7HD4CWNCGZH7JM) |
+
+*   **Verified 60/40 Split Proof:** [`f404c8e0f0c80b365069a33ec3318605ab25d52ea46c77ddbc5328b0893a9b04`](https://stellar.expert/explorer/testnet/tx/f404c8e0f0c80b365069a33ec3318605ab25d52ea46c77ddbc5328b0893a9b04)
 
 ---
 
@@ -53,15 +60,16 @@ impl EscrowContract {
     }
 
     /// Releases a milestone percentage of funds (invoked by client or arbiter)
-    pub fn release_milestone(env: Env, milestone_id: u32) {
-        // Verifies caller (client.require_auth() or arbiter.require_auth())
-        // Calculates share, transfers to contractor
-        // Emits milestone_released event
+    pub fn release_milestone(env: Env, caller: Address, milestone_id: u32) {
+        // Verifies caller.require_auth() and caller == client || caller == arbiter
+        // Enforces sequential release, transfers to contractor
+        // Publishes MilestoneReleasedEvent
     }
 
     /// Refunds remaining funds back to client (invoked by contractor or arbiter)
-    pub fn refund(env: Env, amount: i128) {
-        // Requires auth from contractor/arbiter, transfers to client
+    pub fn refund(env: Env, caller: Address, amount: i128) {
+        // Verifies caller.require_auth() and caller == contractor || caller == arbiter
+        // Transfers remaining funds back to client and publishes EscrowRefundedEvent
     }
 }
 ```
@@ -105,7 +113,15 @@ impl RevenueSplitterContract {
 
 ---
 
-## 5. Security Model & Authentication
+## 5. Soroban Contract Events (`#[contractevent]`)
+All contracts emit typed Soroban SDK v26 events for off-chain indexing:
+- `MilestoneReleasedEvent { escrow_id: Address, milestone_id: u32, amount_released: i128 }`
+- `EscrowRefundedEvent { client: Address, amount: i128 }`
+- `RevenueSplitEvent { splitter: Address, sender: Address, amount: i128 }`
+
+---
+
+## 6. Security Model & Authentication
 1.  **Auth Invariant:** All mutating methods require explicit signature verification using Soroban's native `Address.require_auth()` framework.
 2.  **Multisig Support:** Integrates with Stellar's native account multisig capabilities when executing operations from treasury accounts.
 3.  **Reentrancy Protection:** Leverages Soroban's single-threaded, call-stack execution to avoid reentrancy vectors. State updates must always precede token transfer calls.
