@@ -53,3 +53,25 @@ If a queue node goes offline:
 ## 4. Backup & Disaster Recovery (DR)
 *   **Database backups:** Automated hourly incremental backups and daily full snapshots to secure S3 storage.
 *   **Stellar Recovery:** In the event of backend database loss, our internal Ledger state for Stellar transactions can be fully reconstructed by re-indexing all transactions on-chain.
+
+---
+
+## 5. Stellar Testnet Deployment & Freighter Walkthrough
+
+1. **Build & Deploy Soroban Contracts (`maringaa_contract`):**
+   ```bash
+   stellar keys generate maringa --network testnet --fund
+   stellar contract build
+   stellar contract deploy --wasm target/wasm32v1-none/release/escrow.wasm --source maringa --network testnet
+   stellar contract deploy --wasm target/wasm32v1-none/release/revenue_splitter.wasm --source maringa --network testnet
+   ```
+2. **Configure & Start Backend (`maringaa_backend`):**
+   ```bash
+   docker compose up -d
+   cp .env.example .env
+   # Set STELLAR_SETTLEMENT_SECRET_KEY in .env
+   npm install && npm run start:dev
+   ```
+3. **Connect Freighter in Dashboard (`maringa_frontend`):**
+   - Switch Freighter browser extension to **Testnet**.
+   - Start the dashboard (`npm run dev`) and click **Connect Freighter** in the header.
