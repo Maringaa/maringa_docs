@@ -88,3 +88,22 @@ The **Stellar Settlement Service** resides in the Treasury domain:
 *   **Stellar CLI/SDK:** Interacts with Soroban smart contracts.
 *   **Transaction Construction:** Compiles transactions, signs with merchant-custody keys (managed via HSM/KMS), and submits them to the network.
 *   **Maringa Indexer:** Listens to Stellar ledger close events to confirm transaction status and marks settlement completes.
+
+---
+
+## 7. Repository Topology
+
+```mermaid
+flowchart LR
+    Docs["Maringaa/maringa_docs (Specs & Runbooks)"]
+    Frontend["Maringaa/maringa_frontend (Next.js + Freighter)"]
+    Backend["Maringaa/maringaa_backend (NestJS + TypeORM + StellarService)"]
+    Contract["Maringaa/maringaa_contract (Soroban Escrow & Splitter)"]
+
+    Frontend -->|REST + Socket.IO| Backend
+    Frontend -->|Freighter Wallet| Contract
+    Backend -->|Soroban RPC| Contract
+    Docs -.->|Specifies| Frontend
+    Docs -.->|Specifies| Backend
+    Docs -.->|Specifies| Contract
+```
